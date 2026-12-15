@@ -1,0 +1,14 @@
+# Build output (build.sh writes to ~/Library/Caches/SnapMark-build, these are just in case)
+.build/
+.swiftpm/
+*.app
+dist/
+*.zip
+
+# Never commit signing material
+*.p12
+*.pem
+*.key
+*.cer
+
+.DS_Store
