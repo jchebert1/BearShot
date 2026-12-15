@@ -42,13 +42,16 @@ struct Annotation: Codable, Equatable, Identifiable {
     var start: CGPoint
     var end: CGPoint
     var color: RGBA
+    /// Legacy S/M/L level (0–2), kept so older saved edits still load.
     var sizeLevel: Int
+    /// Size in points from the slider; nil for marks made before the slider existed.
+    var strokeSize: CGFloat?
     var lineWidth: CGFloat
     var fontSize: CGFloat
     var blockSize: CGFloat
     var text: String
 
-    init(kind: AnnotationKind, start: CGPoint, end: CGPoint, color: RGBA, size: StrokeSize, scale: CGFloat, text: String = "") {
+    init(kind: AnnotationKind, start: CGPoint, end: CGPoint, color: RGBA, size: CGFloat, scale: CGFloat, text: String = "") {
         id = UUID()
         self.kind = kind
         self.start = start
@@ -69,11 +72,15 @@ struct Annotation: Codable, Equatable, Identifiable {
         end.x += dx; end.y += dy
     }
 
-    mutating func apply(size: StrokeSize, scale: CGFloat) {
-        sizeLevel = size.rawValue
-        lineWidth = size.lineWidth * scale
-        fontSize = size.fontSize * scale
-        blockSize = size.blockSize * scale
+    /// The slider value this mark was drawn with.
+    var pointSize: CGFloat { strokeSize ?? StrokeSize.legacy(level: sizeLevel) }
+
+    mutating func apply(size: CGFloat, scale: CGFloat) {
+        strokeSize = size
+        sizeLevel = StrokeSize.nearestLegacyLevel(size)
+        lineWidth = StrokeSize.lineWidth(size) * scale
+        fontSize = StrokeSize.fontSize(size) * scale
+        blockSize = StrokeSize.blockSize(size) * scale
     }
 }
 
@@ -84,14 +91,25 @@ struct EditDocument: Codable, Equatable {
     var isEmpty: Bool { annotations.isEmpty && crop == nil }
 }
 
-enum StrokeSize: Int, CaseIterable, Identifiable {
-    case small = 0, medium, large
-    var id: Int { rawValue }
-    var label: String { ["S", "M", "L"][rawValue] }
-    /// Sizes in points; multiplied by the capture's pixel scale.
-    var lineWidth: CGFloat { [3, 5, 8][rawValue] }
-    var fontSize: CGFloat { [16, 22, 32][rawValue] }
-    var blockSize: CGFloat { [6, 10, 16][rawValue] }
+/// Mark size from the toolbar slider, in points (multiplied by the capture's pixel scale).
+/// The slider sets the line width; text and pixelate block sizes follow from it.
+/// 3, 5 and 8 match the old S, M and L.
+enum StrokeSize {
+    static let range: ClosedRange<CGFloat> = 1...24
+    static let defaultValue: CGFloat = 5
+    private static let legacyValues: [CGFloat] = [3, 5, 8]
+
+    static func lineWidth(_ s: CGFloat) -> CGFloat { s }
+    static func fontSize(_ s: CGFloat) -> CGFloat { 8 + 3 * s }
+    static func blockSize(_ s: CGFloat) -> CGFloat { 2 * s }
+
+    static func legacy(level: Int) -> CGFloat { legacyValues[min(max(level, 0), 2)] }
+
+    static func nearestLegacyLevel(_ s: CGFloat) -> Int {
+        legacyValues.indices.min { abs(legacyValues[$0] - s) < abs(legacyValues[$1] - s) } ?? 1
+    }
+
+    static func clamp(_ s: CGFloat) -> CGFloat { min(max(s.rounded(), range.lowerBound), range.upperBound) }
 }
 
 enum Tool: String, CaseIterable, Identifiable {

@@ -677,7 +677,7 @@ final class CanvasView: NSView, NSTextFieldDelegate, NSMenuItemValidation {
         if let id = editingTextID, let a = model.doc.annotations.first(where: { $0.id == id }) {
             fontSize = a.fontSize
         } else {
-            fontSize = model.size.fontSize * model.scale
+            fontSize = StrokeSize.fontSize(model.size) * model.scale
         }
         tf.font = NSFont.systemFont(ofSize: max(6, fontSize * displayScale), weight: .bold)
         tf.textColor = model.color.nsColor

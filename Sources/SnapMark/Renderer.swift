@@ -245,7 +245,7 @@ enum RenderTest {
         let W = CGFloat(img.width), H = CGFloat(img.height)
         func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * W, y: y * H) }
         func ann(_ k: AnnotationKind, _ s: CGPoint, _ e: CGPoint, _ c: RGBA, _ text: String = "") -> Annotation {
-            Annotation(kind: k, start: s, end: e, color: c, size: .medium, scale: 2, text: text)
+            Annotation(kind: k, start: s, end: e, color: c, size: StrokeSize.defaultValue, scale: 2, text: text)
         }
         var doc = EditDocument()
         doc.annotations = [

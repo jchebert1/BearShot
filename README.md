@@ -42,8 +42,11 @@ about 0.3 s later, so you can just paste.
 | P | Pixelate, to hide sensitive info |
 | C | Crop. "Undo crop" in the toolbar restores the full image |
 
-Colors: 8 swatches plus a custom color picker. **S / M / L** sets line, text and pixel size.
-Picking a color or size while a mark is selected changes that mark. ⌘Z / ⇧⌘Z undo and redo.
+Colors: 8 swatches plus a custom color picker. The **size slider** (1–24 pt) sets line thickness;
+text and pixelate block size grow with it.
+Picking a color or size while a mark is selected changes that mark.
+If the window is too narrow for the whole toolbar, use the ‹ › buttons at its edges (or scroll sideways)
+to reach the hidden tools; Copy and Done always stay visible. ⌘Z / ⇧⌘Z undo and redo.
 ⇧⌘S saves a copy anywhere.
 
 ### Zoom and the pixel loupe

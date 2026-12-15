@@ -17,7 +17,8 @@ final class EditorModel: ObservableObject {
         }
     }
     @Published var color: RGBA { didSet { colorChanged(from: oldValue) } }
-    @Published var size: StrokeSize { didSet { sizeChanged(from: oldValue) } }
+    /// Mark size in points (see StrokeSize).
+    @Published var size: CGFloat { didSet { sizeChanged(from: oldValue) } }
     @Published var selectedID: UUID? { didSet { selectionChanged(from: oldValue) } }
     @Published private(set) var canUndo = false
     @Published private(set) var canRedo = false
@@ -48,7 +49,13 @@ final class EditorModel: ObservableObject {
         } else {
             color = .red
         }
-        size = StrokeSize(rawValue: d.object(forKey: "editor.size") as? Int ?? 1) ?? .medium
+        if let s = d.object(forKey: "editor.strokeSize") as? Double {
+            size = StrokeSize.clamp(CGFloat(s))
+        } else if let level = d.object(forKey: "editor.size") as? Int {
+            size = StrokeSize.legacy(level: level)   // carried over from the old S/M/L picker
+        } else {
+            size = StrokeSize.defaultValue
+        }
     }
 
     var selected: Annotation? { doc.annotations.first { $0.id == selectedID } }
@@ -127,6 +134,13 @@ final class EditorModel: ObservableObject {
 
     private func afterHistoryChange() {
         if let id = selectedID, !doc.annotations.contains(where: { $0.id == id }) { selectedID = nil }
+        // Keep the color and size controls showing the selected mark as it is now.
+        if let a = selected {
+            syncing = true
+            color = a.color
+            size = a.pointSize
+            syncing = false
+        }
         refreshUndo()
         scheduleCommit()
     }
@@ -143,11 +157,32 @@ final class EditorModel: ObservableObject {
         if let id = selectedID { update(id) { $0.color = c } }
     }
 
-    private func sizeChanged(from old: StrokeSize) {
+    private var draggingSize = false
+
+    /// Dragging the slider resizes the selected mark live as one undo step.
+    func sizeSliderEditing(_ editing: Bool) {
+        if editing {
+            guard selectedID != nil, !draggingSize else { return }
+            draggingSize = true
+            beginInteractive()
+        } else if draggingSize {
+            draggingSize = false
+            endInteractive()
+        }
+    }
+
+    private func sizeChanged(from old: CGFloat) {
         guard !syncing, old != size else { return }
-        UserDefaults.standard.set(size.rawValue, forKey: "editor.size")
+        UserDefaults.standard.set(Double(size), forKey: "editor.strokeSize")
         let s = size, sc = scale
-        if let id = selectedID { update(id) { $0.apply(size: s, scale: sc) } }
+        guard let id = selectedID else { return }
+        if draggingSize {
+            interactive { d in
+                if let i = d.annotations.firstIndex(where: { $0.id == id }) { d.annotations[i].apply(size: s, scale: sc) }
+            }
+        } else {
+            update(id) { $0.apply(size: s, scale: sc) }
+        }
     }
 
     /// Selecting a mark makes the color/size controls show (and edit) that mark.
@@ -155,7 +190,7 @@ final class EditorModel: ObservableObject {
         guard selectedID != old, let a = selected else { return }
         syncing = true
         color = a.color
-        size = StrokeSize(rawValue: a.sizeLevel) ?? size
+        size = a.pointSize
         syncing = false
     }
 
