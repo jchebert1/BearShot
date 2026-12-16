@@ -270,27 +270,38 @@ struct CanvasHost: NSViewRepresentable {
 
 @MainActor
 final class EditorWindowController: NSWindowController, NSWindowDelegate {
-    private static var open: [UUID: EditorWindowController] = [:]
+    /// SnapMark keeps a single editor window: new captures and screenshots opened from
+    /// History load into it instead of opening another window.
+    private static var shared: EditorWindowController?
 
-    let model: EditorModel
-    let canvas: CanvasView
+    private(set) var model: EditorModel
+    private(set) var canvas: CanvasView
 
     static func show(_ item: CaptureItem) {
-        if let existing = open[item.id] {
-            existing.present()
+        if let editor = shared, editor.model.itemID == item.id {
+            editor.present()
             return
         }
         guard let base = Renderer.loadImage(LibraryStore.shared.originalURL(for: item)) else {
             NSSound.beep()
             return
         }
-        let controller = EditorWindowController(item: item, base: base)
-        open[item.id] = controller
-        controller.present()
+        if let editor = shared {
+            editor.load(item: item, base: base)
+            editor.present()
+            return
+        }
+        let editor = EditorWindowController(item: item, base: base)
+        shared = editor
+        editor.present()
     }
 
-    static func closeEditor(for id: UUID) { open[id]?.close() }
-    static func flushAll() { open.values.forEach { $0.model.flushPendingCommit() } }
+    /// Closes the editor if it is showing this screenshot (for example, when it is deleted).
+    static func closeEditor(for id: UUID) {
+        if shared?.model.itemID == id { shared?.close() }
+    }
+
+    static func flushAll() { shared?.model.flushPendingCommit() }
 
     init(item: CaptureItem, base: CGImage) {
         model = EditorModel(item: item, base: base)
@@ -305,18 +316,34 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: width, height: height),
                               styleMask: [.titled, .closable, .miniaturizable, .resizable],
                               backing: .buffered, defer: false)
-        let f = DateFormatter()
-        f.dateStyle = .medium
-        f.timeStyle = .short
-        window.title = "SnapMark Editor — \(f.string(from: item.date))"
         window.minSize = NSSize(width: 720, height: 420)
         window.isReleasedWhenClosed = false
         super.init(window: window)
 
+        window.delegate = self
+        installContent(for: item)
+        window.center()
+    }
+
+    /// Replaces what the editor shows with another screenshot, keeping the window where it is.
+    private func load(item: CaptureItem, base: CGImage) {
+        // Save the current screenshot's edits first. The new image is already on the clipboard,
+        // so don't copy the old one over it.
+        canvas.commitTextEditing()
+        model.flushPendingCommit(copy: false)
+        model = EditorModel(item: item, base: base)
+        canvas = CanvasView(model: model)
+        installContent(for: item)
+    }
+
+    private func installContent(for item: CaptureItem) {
+        guard let window else { return }
+        let f = DateFormatter()
+        f.dateStyle = .medium
+        f.timeStyle = .short
+        window.title = "SnapMark Editor — \(f.string(from: item.date))"
         window.contentView = NSHostingView(rootView: EditorView(model: model, canvas: canvas,
                                                                 onDone: { [weak self] in self?.close() }))
-        window.delegate = self
-        window.center()
     }
 
     required init?(coder: NSCoder) { fatalError("not supported") }
@@ -330,7 +357,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
     func windowWillClose(_ notification: Notification) {
         canvas.commitTextEditing()
         model.flushPendingCommit()
-        EditorWindowController.open[model.itemID] = nil
+        if EditorWindowController.shared === self { EditorWindowController.shared = nil }
     }
 
     // Responder-chain fallbacks when the canvas isn't first responder.

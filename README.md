@@ -26,7 +26,8 @@ from the menu bar and drag it from Applications to the Trash.
 | Change a shortcut | Settings › Keyboard: click the shortcut, then press 2–3 keys (1–2 modifiers + a key) |
 
 Every capture is **copied to the clipboard** immediately. The editor opens after each capture
-(you can turn that off in Settings). Any mark you add **replaces the clipboard** with the marked-up image
+(you can turn that off in Settings). There is only ever one editor window: a new capture, or another
+screenshot opened from History, replaces what it shows (your edits to the previous one are saved). Any mark you add **replaces the clipboard** with the marked-up image
 about 0.3 s later, so you can just paste.
 
 ### Editor tools (single-key shortcuts)

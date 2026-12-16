@@ -212,16 +212,19 @@ final class EditorModel: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: work)
     }
 
-    func flushPendingCommit() {
+    /// Saves any edit still waiting on the short delay. `copy: false` saves without touching the
+    /// clipboard, used when the editor switches to a new capture that is already on the clipboard.
+    func flushPendingCommit(copy: Bool = true) {
         guard let work = commitWork else { return }
         work.cancel()
-        commit()
+        commit(copy: copy)
     }
 
-    private func commit() {
+    private func commit(copy: Bool = true) {
         commitWork = nil
         guard let png = renderedPNG() else { return }
         LibraryStore.shared.saveEdit(id: itemID, doc: doc, png: png)
+        guard copy else { return }
         Clipboard.copyImage(png: png)
         showFlash("Copied to clipboard")
     }
