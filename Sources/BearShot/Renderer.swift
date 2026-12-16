@@ -186,7 +186,7 @@ enum Renderer {
     }
 }
 
-/// `SnapMark --capture-test out.png`: reports what a capture of each display produces.
+/// `Bear Shot --capture-test out.png`: reports what a capture of each display produces.
 @MainActor
 enum CaptureTest {
     static func run(output: String) async {
@@ -206,7 +206,7 @@ enum CaptureTest {
     }
 }
 
-/// `SnapMark --overlay-test in.png outPrefix`: renders the capture screen (hover and drag states)
+/// `Bear Shot --overlay-test in.png outPrefix`: renders the capture screen (hover and drag states)
 /// over an image, treating it as a 2x display.
 @MainActor
 enum OverlayTest {
@@ -235,7 +235,7 @@ enum OverlayTest {
     }
 }
 
-/// `SnapMark --render-test in.png out.png` draws every tool onto an image.
+/// `Bear Shot --render-test in.png out.png` draws every tool onto an image.
 @MainActor
 enum RenderTest {
     static func run(input: String, output: String) {
@@ -254,7 +254,7 @@ enum RenderTest {
             ann(.arrow, pt(0.08, 0.08), pt(0.40, 0.34), .red),
             ann(.rect, pt(0.52, 0.08), pt(0.92, 0.40), .blue),
             ann(.ellipse, pt(0.08, 0.52), pt(0.40, 0.92), .green),
-            ann(.text, pt(0.08, 0.40), pt(0.08, 0.40), .red, "Hello SnapMark"),
+            ann(.text, pt(0.08, 0.40), pt(0.08, 0.40), .red, "Hello Bear Shot"),
         ]
         doc.crop = CGRect(x: 0.02 * W, y: 0.02 * H, width: 0.96 * W, height: 0.96 * H)
         guard let out = Renderer.flatten(base: img, doc: doc), let png = Renderer.pngData(out, scale: 2) else {

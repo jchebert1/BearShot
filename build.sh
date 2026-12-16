@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds SnapMark.app.
+# Builds Bear Shot.app.
 #   ./build.sh             build, install to /Applications (or ~/Applications) and launch
 #   ./build.sh --no-run    build and install only
 #   ./build.sh --package   build a universal (Apple silicon + Intel) app and zip it for sharing;
@@ -7,10 +7,11 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-APP="SnapMark"
+APP="Bear Shot"        # app bundle and display name
+EXE="BearShot"         # executable / SwiftPM product
 MODE="${1:-}"
 # Build products stay out of the source folder.
-BUILD_DIR="$HOME/Library/Caches/SnapMark-build"
+BUILD_DIR="$HOME/Library/Caches/BearShot-build"
 STAGE="$BUILD_DIR/stage/$APP.app"
 
 if [ "$MODE" = "--package" ]; then
@@ -25,8 +26,8 @@ for ARCH in "${ARCHS[@]}"; do
   swift build -c release --arch "$ARCH" --scratch-path "$BUILD_DIR"
   # Each architecture builds into the same folder, so keep a copy before the next one.
   mkdir -p "$BUILD_DIR/bin-$ARCH"
-  cp "$(swift build -c release --arch "$ARCH" --scratch-path "$BUILD_DIR" --show-bin-path)/$APP" "$BUILD_DIR/bin-$ARCH/$APP"
-  BINARIES+=("$BUILD_DIR/bin-$ARCH/$APP")
+  cp "$(swift build -c release --arch "$ARCH" --scratch-path "$BUILD_DIR" --show-bin-path)/$EXE" "$BUILD_DIR/bin-$ARCH/$EXE"
+  BINARIES+=("$BUILD_DIR/bin-$ARCH/$EXE")
 done
 
 if [ ! -f Resources/AppIcon.icns ]; then
@@ -41,9 +42,9 @@ echo "▸ Bundling…"
 rm -rf "$STAGE"
 mkdir -p "$STAGE/Contents/MacOS" "$STAGE/Contents/Resources"
 if [ "${#BINARIES[@]}" -gt 1 ]; then
-  lipo -create "${BINARIES[@]}" -output "$STAGE/Contents/MacOS/$APP"
+  lipo -create "${BINARIES[@]}" -output "$STAGE/Contents/MacOS/$EXE"
 else
-  cp "${BINARIES[0]}" "$STAGE/Contents/MacOS/$APP"
+  cp "${BINARIES[0]}" "$STAGE/Contents/MacOS/$EXE"
 fi
 cp Resources/Info.plist "$STAGE/Contents/Info.plist"
 cp Resources/AppIcon.icns "$STAGE/Contents/Resources/AppIcon.icns"
@@ -62,11 +63,11 @@ fi
 if [ "$MODE" = "--package" ]; then
   VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' Resources/Info.plist)"
   DIST="$BUILD_DIR/dist"
-  ZIP="$DIST/$APP-$VERSION.zip"
+  ZIP="$DIST/BearShot-$VERSION.zip"
   mkdir -p "$DIST"
   rm -f "$ZIP"
   ditto -c -k --sequesterRsrc --keepParent "$STAGE" "$ZIP"
-  echo "✓ Packaged ($(lipo -archs "$STAGE/Contents/MacOS/$APP")): $ZIP"
+  echo "✓ Packaged ($(lipo -archs "$STAGE/Contents/MacOS/$EXE")): $ZIP"
   exit 0
 fi
 
@@ -75,10 +76,13 @@ DEST_DIR="/Applications"
 DEST="$DEST_DIR/$APP.app"
 
 echo "▸ Installing to $DEST…"
-if pgrep -x "$APP" >/dev/null; then
-  pkill -x "$APP" || true
-  for _ in $(seq 1 25); do pgrep -x "$APP" >/dev/null || break; sleep 0.2; done
-fi
+# Quit the running copy (also the old "SnapMark" build, which the new app moves to the Trash).
+for PROC in "$EXE" SnapMark; do
+  if pgrep -x "$PROC" >/dev/null; then
+    pkill -x "$PROC" || true
+    for _ in $(seq 1 25); do pgrep -x "$PROC" >/dev/null || break; sleep 0.2; done
+  fi
+done
 rm -rf "$DEST"
 cp -R "$STAGE" "$DEST"
 

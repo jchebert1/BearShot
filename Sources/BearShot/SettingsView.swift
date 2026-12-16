@@ -5,7 +5,8 @@ import SwiftUI
 struct SettingsView: View {
     @ObservedObject private var settings = AppSettings.shared
     @ViewState private var launchAtLogin = LoginItem.isEnabled
-    @ViewState private var loginMessage: String?
+    @ViewState private var loginMessage: String? =
+        LoginItem.oldEntryMayBlock && !LoginItem.isEnabled ? LoginItem.oldEntryHint : nil
     @ViewState private var permissionGranted = Permissions.screenRecordingGranted
 
     var body: some View {
@@ -21,7 +22,7 @@ struct SettingsView: View {
             }
 
             Section {
-                Toggle("Launch SnapMark at login", isOn: $launchAtLogin)
+                Toggle("Launch Bear Shot at login", isOn: $launchAtLogin)
                     .onChange(of: launchAtLogin) { _, on in setLaunchAtLogin(on) }
                 if let loginMessage {
                     Text(loginMessage).font(.caption).foregroundStyle(.orange)
@@ -78,10 +79,10 @@ struct SettingsView: View {
         do {
             try LoginItem.setEnabled(on)
             loginMessage = LoginItem.status == .requiresApproval
-                ? "Approve SnapMark in System Settings › General › Login Items."
+                ? "Approve Bear Shot in System Settings › General › Login Items."
                 : nil
         } catch {
-            loginMessage = error.localizedDescription
+            loginMessage = on && LoginItem.oldEntryMayBlock ? LoginItem.oldEntryHint : error.localizedDescription
         }
     }
 }

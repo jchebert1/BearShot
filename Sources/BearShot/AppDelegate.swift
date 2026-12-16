@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         MainMenu.install(delegate: self)
+        RenameMigration.run()
         setupStatusItem()
 
         HotKeyManager.shared.handlers = [
@@ -56,10 +57,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func setupStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         if let button = statusItem.button {
-            let image = NSImage(systemSymbolName: "camera.viewfinder", accessibilityDescription: "SnapMark")
+            let image = NSImage(systemSymbolName: "camera.viewfinder", accessibilityDescription: "Bear Shot")
             image?.isTemplate = true
             button.image = image
-            button.toolTip = "SnapMark"
+            button.toolTip = "Bear Shot"
         }
         let menu = NSMenu()
         menu.delegate = self
@@ -90,7 +91,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         addItem(menu, "Open Screenshots Folder", #selector(openFolder), symbol: "folder")
         menu.addItem(.separator())
         addItem(menu, "Settings…", #selector(openSettings(_:)), key: ",", symbol: "gearshape")
-        let quit = NSMenuItem(title: "Quit SnapMark", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let quit = NSMenuItem(title: "Quit Bear Shot", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         menu.addItem(quit)
     }
 
@@ -127,7 +128,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func importImage(_ url: URL) {
         guard let item = LibraryStore.shared.addCapture(from: url, moveSource: false) else {
             let alert = NSAlert()
-            alert.messageText = "SnapMark couldn't open “\(url.lastPathComponent)”."
+            alert.messageText = "Bear Shot couldn't open “\(url.lastPathComponent)”."
             alert.runModal()
             return
         }
@@ -155,7 +156,7 @@ enum Windows {
             let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1000, height: 680),
                              styleMask: [.titled, .closable, .miniaturizable, .resizable],
                              backing: .buffered, defer: false)
-            w.title = "SnapMark"
+            w.title = "Bear Shot"
             w.isReleasedWhenClosed = false
             w.contentView = NSHostingView(rootView: HistoryView())
             w.minSize = NSSize(width: 640, height: 420)
@@ -170,7 +171,7 @@ enum Windows {
         if settings == nil {
             let host = NSHostingController(rootView: SettingsView())
             let w = NSWindow(contentViewController: host)
-            w.title = "SnapMark Settings"
+            w.title = "Bear Shot Settings"
             w.styleMask = [.titled, .closable]
             w.isReleasedWhenClosed = false
             w.center()
@@ -190,7 +191,7 @@ enum Windows {
     }
 }
 
-// MARK: - Main menu (shown while a SnapMark window is open)
+// MARK: - Main menu (shown while a Bear Shot window is open)
 
 @MainActor
 enum MainMenu {
@@ -211,13 +212,13 @@ enum MainMenu {
             menu.addItem(item)
         }
 
-        let app = submenu("SnapMark")
-        add(app, "About SnapMark", #selector(NSApplication.orderFrontStandardAboutPanel(_:)))
+        let app = submenu("Bear Shot")
+        add(app, "About Bear Shot", #selector(NSApplication.orderFrontStandardAboutPanel(_:)))
         app.addItem(.separator())
         add(app, "Settings…", #selector(AppDelegate.openSettings(_:)), ",", target: delegate)
         app.addItem(.separator())
-        add(app, "Hide SnapMark", #selector(NSApplication.hide(_:)), "h")
-        add(app, "Quit SnapMark", #selector(NSApplication.terminate(_:)), "q")
+        add(app, "Hide Bear Shot", #selector(NSApplication.hide(_:)), "h")
+        add(app, "Quit Bear Shot", #selector(NSApplication.terminate(_:)), "q")
 
         let file = submenu("File")
         add(file, "New Screenshot", #selector(AppDelegate.captureArea), target: delegate)

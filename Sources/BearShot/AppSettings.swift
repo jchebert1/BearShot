@@ -65,6 +65,44 @@ final class AppSettings: ObservableObject {
     }
 }
 
+/// One-time cleanup after the app was renamed from SnapMark to Bear Shot.
+@MainActor
+enum RenameMigration {
+    static func run() {
+        // Load the library now: this also moves the old SnapMark folders to their new names.
+        _ = LibraryStore.shared
+        let defaults = UserDefaults.standard
+        guard !defaults.bool(forKey: "migratedToBearShot") else { return }
+        defaults.set(true, forKey: "migratedToBearShot")
+
+        // Launch at login was registered for SnapMark.app, and macOS won't let Bear Shot take that
+        // entry over. Register Bear Shot itself; if the old entry blocks it, Settings explains the fix.
+        if defaults.bool(forKey: "didFirstLaunch"), LoginItem.status != .enabled {
+            do {
+                try SMAppService.mainApp.register()
+            } catch {
+                NSLog("Bear Shot: couldn't turn on launch at login: \(error)")
+                LoginItem.oldEntryMayBlock = true
+            }
+        }
+
+        // Move the old app to the Trash so there aren't two copies fighting over the shortcuts.
+        let olds = oldApps()
+        guard !olds.isEmpty else { return }
+        NSWorkspace.shared.recycle(olds) { _, error in
+            if let error { NSLog("Bear Shot: couldn't move the old SnapMark.app to the Trash: \(error)") }
+        }
+    }
+
+    private static func oldApps() -> [URL] {
+        let me = Bundle.main.bundleURL.standardizedFileURL
+        return [URL(fileURLWithPath: "/Applications"),
+                FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Applications")]
+            .map { $0.appendingPathComponent("SnapMark.app").standardizedFileURL }
+            .filter { $0 != me && Bundle(url: $0)?.bundleIdentifier == Bundle.main.bundleIdentifier }
+    }
+}
+
 @MainActor
 enum LoginItem {
     static var status: SMAppService.Status { SMAppService.mainApp.status }
@@ -73,10 +111,23 @@ enum LoginItem {
     static func setEnabled(_ on: Bool) throws {
         if on {
             if status != .enabled { try SMAppService.mainApp.register() }
+            oldEntryMayBlock = false
         } else {
             try SMAppService.mainApp.unregister()
         }
     }
+
+    /// Set when turning launch at login on failed after the rename from SnapMark: the old
+    /// "SnapMark" login item has to be removed in System Settings first.
+    static var oldEntryMayBlock: Bool {
+        get { UserDefaults.standard.bool(forKey: "loginItemBlockedBySnapMark") }
+        set { UserDefaults.standard.set(newValue, forKey: "loginItemBlockedBySnapMark") }
+    }
+
+    static let oldEntryHint = """
+        macOS still has the old “SnapMark” login item. In System Settings › General › Login Items, \
+        select SnapMark and click −, then turn this on again.
+        """
 }
 
 @MainActor
@@ -95,7 +146,7 @@ enum Permissions {
         let defaults = UserDefaults.standard
         if !defaults.bool(forKey: "askedScreenRecording") {
             defaults.set(true, forKey: "askedScreenRecording")
-            // First time: macOS shows its own prompt and adds SnapMark to the list.
+            // First time: macOS shows its own prompt and adds Bear Shot to the list.
             CGRequestScreenCaptureAccess()
             return false
         }
@@ -103,17 +154,17 @@ enum Permissions {
         // picks a button, so the two prompts never stack.
         NSApp.activate(ignoringOtherApps: true)
         let alert = NSAlert()
-        alert.messageText = "SnapMark needs Screen Recording permission"
+        alert.messageText = "Bear Shot needs Screen Recording permission"
         alert.informativeText = """
-            In System Settings › Privacy & Security › Screen & System Audio Recording, turn on SnapMark, \
-            then click Reopen SnapMark here.
+            In System Settings › Privacy & Security › Screen & System Audio Recording, turn on Bear Shot, \
+            then click Reopen Bear Shot here.
 
-            If SnapMark is already switched on but this keeps appearing, select it and remove it with \
+            If Bear Shot is already switched on but this keeps appearing, select it and remove it with \
             the − button, then press your capture shortcut and click Open System Settings again. \
-            (After a rebuild, macOS treats SnapMark as a new app.)
+            (After a rebuild, macOS treats Bear Shot as a new app.)
             """
         alert.addButton(withTitle: "Open System Settings")
-        alert.addButton(withTitle: "Reopen SnapMark")
+        alert.addButton(withTitle: "Reopen Bear Shot")
         alert.addButton(withTitle: "Cancel")
         switch alert.runModal() {
         case .alertFirstButtonReturn:
@@ -126,13 +177,13 @@ enum Permissions {
         return false
     }
 
-    /// Re-adds SnapMark to the Screen Recording list (if it was removed) and opens that page.
+    /// Re-adds Bear Shot to the Screen Recording list (if it was removed) and opens that page.
     static func requestAndOpenSettings() {
         CGRequestScreenCaptureAccess()
         openScreenRecordingSettings()
     }
 
-    /// Quits and starts SnapMark again; macOS only applies a new Screen Recording grant to a fresh launch.
+    /// Quits and starts Bear Shot again; macOS only applies a new Screen Recording grant to a fresh launch.
     static func relaunch() {
         let task = Process()
         task.executableURL = URL(fileURLWithPath: "/bin/sh")

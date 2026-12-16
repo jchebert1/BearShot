@@ -5,7 +5,7 @@ enum CaptureMode {
 }
 
 /// Area and full-screen captures freeze the displays with ScreenCaptureKit at native resolution
-/// (SnapMark's own selection screen with a pixel loupe). Window capture uses macOS's
+/// (Bear Shot's own selection screen with a pixel loupe). Window capture uses macOS's
 /// `screencapture` so you can click any window.
 @MainActor
 final class CaptureService {
@@ -31,7 +31,7 @@ final class CaptureService {
                         AreaSelector.shared.begin(screens) { outcome in self.areaFinished(outcome) }
                     }
                 } catch {
-                    NSLog("SnapMark: ScreenCaptureKit failed (\(error)); using screencapture")
+                    NSLog("Bear Shot: ScreenCaptureKit failed (\(error)); using screencapture")
                     runScreencapture(mode == .screen ? ["-m"] : ["-i", "-o"])
                 }
             }
@@ -53,7 +53,7 @@ final class CaptureService {
     /// Lossless PNG at full pixel resolution, tagged with the capture's color profile and Retina DPI.
     private func save(_ image: CGImage, scale: CGFloat) {
         if AppSettings.shared.playSound { Self.shutter?.play() }
-        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("SnapMark-\(UUID().uuidString).png")
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("BearShot-\(UUID().uuidString).png")
         guard let png = Renderer.pngData(image, scale: scale), (try? png.write(to: tmp)) != nil else {
             NSSound.beep()
             return
@@ -67,7 +67,7 @@ final class CaptureService {
 
     private func runScreencapture(_ modeArgs: [String]) {
         isCapturing = true
-        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("SnapMark-\(UUID().uuidString).png")
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("BearShot-\(UUID().uuidString).png")
         var args = modeArgs
         if !AppSettings.shared.playSound { args.append("-x") }
         args += ["-t", "png", tmp.path]

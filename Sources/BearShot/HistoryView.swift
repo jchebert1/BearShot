@@ -51,14 +51,14 @@ struct HistoryView: View {
                 .font(.title3)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Screen Recording permission needed").fontWeight(.semibold)
-                Text("In System Settings › Privacy & Security › Screen & System Audio Recording, turn on SnapMark, then click Reopen SnapMark. Already on? Remove it with −, then click Open System Settings.")
+                Text("In System Settings › Privacy & Security › Screen & System Audio Recording, turn on Bear Shot, then click Reopen Bear Shot. Already on? Remove it with −, then click Open System Settings.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
             Spacer()
             Button("Open System Settings") { Permissions.requestAndOpenSettings() }
-            Button("Reopen SnapMark") { Permissions.relaunch() }
-                .help("macOS applies the permission only after SnapMark restarts")
+            Button("Reopen Bear Shot") { Permissions.relaunch() }
+                .help("macOS applies the permission only after Bear Shot restarts")
         }
         .padding(12)
         .background(Color.orange.opacity(0.1))
@@ -71,7 +71,7 @@ struct HistoryView: View {
                 .font(.system(size: 56, weight: .light))
                 .foregroundStyle(.secondary)
             Text("No screenshots yet").font(.title3.weight(.semibold))
-            Text("Press \(settings.shortcut.display) anywhere, or click the SnapMark icon in the menu bar.")
+            Text("Press \(settings.shortcut.display) anywhere, or click the Bear Shot icon in the menu bar.")
                 .foregroundStyle(.secondary)
             Button("Take a Screenshot") { CaptureService.shared.capture(.area) }
                 .buttonStyle(.borderedProminent)

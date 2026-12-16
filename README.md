@@ -1,20 +1,31 @@
-# SnapMark
+# Bear Shot
 
 A lightweight menu-bar screenshot app for macOS 14 or later (Apple silicon and Intel).
 
 ## Install
 
-1. Download **SnapMark-x.y.z.zip** from the [latest release](https://github.com/jchebert1/SnapMark/releases/latest)
+1. Download **BearShot-x.y.z.zip** from the [latest release](https://github.com/jchebert1/BearShot/releases/latest)
    and double-click it to unzip.
-2. Drag **SnapMark.app** into your **Applications** folder.
-3. Open it. SnapMark isn't notarized by Apple, so the first time macOS says it can't verify the app.
+2. Drag **Bear Shot.app** into your **Applications** folder.
+3. Open it. Bear Shot isn't notarized by Apple, so the first time macOS says it can't verify the app.
    Click **Done**, then go to **System Settings › Privacy & Security**, scroll down, and click
-   **Open Anyway** next to the SnapMark message. Confirm once more. You only do this once.
-4. Press **⇧⌘A** to take a screenshot. macOS asks for **Screen Recording** permission: turn SnapMark on,
-   then click **Reopen SnapMark** (macOS applies the permission after a restart of the app).
+   **Open Anyway** next to the Bear Shot message. Confirm once more. You only do this once.
+4. Press **⇧⌘A** to take a screenshot. macOS asks for **Screen Recording** permission: turn Bear Shot on,
+   then click **Reopen Bear Shot** (macOS applies the permission after a restart of the app).
 
-SnapMark lives in the menu bar (camera icon) and starts automatically at login. To remove it, quit it
+Bear Shot lives in the menu bar (camera icon) and starts automatically at login. To remove it, quit it
 from the menu bar and drag it from Applications to the Trash.
+
+
+### Updating from SnapMark
+
+Bear Shot used to be called SnapMark. Install Bear Shot as above; the first time it opens it moves your
+screenshots and history to the new folders and moves the old SnapMark.app to the Trash. Your shortcuts,
+settings and Screen Recording permission carry over.
+
+macOS doesn't let the renamed app take over SnapMark's login item, so one manual step remains to keep it
+starting at login: in **System Settings › General › Login Items**, select **SnapMark**, click **−**, then
+turn on **Launch Bear Shot at login** in Bear Shot's Settings.
 
 ## Use it
 
@@ -22,7 +33,7 @@ from the menu bar and drag it from Applications to the Trash.
 |---|---|
 | Capture an area | **⇧⌘A** (changeable), or menu-bar icon › Capture Area. The screen freezes and a pixel loupe follows the pointer. Drag to select; **arrow keys** move the pointer exactly 1 px (⇧ = 10 px); **Space** switches to window mode; **Esc** cancels. |
 | Capture a window / full screen | Menu-bar icon › Capture Window / Capture Full Screen |
-| See every screenshot | **⇧⌘H** (changeable), menu-bar icon › Screenshot History…, or open SnapMark from Applications |
+| See every screenshot | **⇧⌘H** (changeable), menu-bar icon › Screenshot History…, or open Bear Shot from Applications |
 | Change a shortcut | Settings › Keyboard: click the shortcut, then press 2–3 keys (1–2 modifiers + a key) |
 
 Every capture is **copied to the clipboard** immediately. The editor opens after each capture
@@ -68,16 +79,16 @@ rendered at full resolution as lossless PNG.
 
 ### Where files go
 
-- `~/Pictures/SnapMark/`: the final images (marked-up versions overwrite these).
-- `~/Library/Application Support/SnapMark/`: untouched originals plus edit data, so marks stay editable later.
+- `~/Pictures/Bear Shot/`: the final images (marked-up versions overwrite these).
+- `~/Library/Application Support/Bear Shot/`: untouched originals plus edit data, so marks stay editable later.
 
 Deleting a screenshot in History moves its image to the Trash.
 
 ## First run
 
-1. macOS asks for **Screen Recording** permission. Turn on SnapMark in
-   System Settings › Privacy & Security › Screen & System Audio Recording, then quit and reopen SnapMark.
-2. SnapMark adds itself as a login item, so it starts with your Mac. Toggle this in Settings.
+1. macOS asks for **Screen Recording** permission. Turn on Bear Shot in
+   System Settings › Privacy & Security › Screen & System Audio Recording, then quit and reopen Bear Shot.
+2. Bear Shot adds itself as a login item, so it starts with your Mac. Toggle this in Settings.
 
 ## Build from source
 
@@ -87,19 +98,19 @@ Needs only the Xcode Command Line Tools (`xcode-select --install`).
 ./build.sh
 ```
 
-This compiles in release mode (build files go in `~/Library/Caches/SnapMark-build`, outside OneDrive),
-bundles and signs `SnapMark.app`, installs it to `/Applications` and launches it.
+This compiles in release mode (build files go in `~/Library/Caches/BearShot-build`, outside OneDrive),
+bundles and signs `Bear Shot.app`, installs it to `/Applications` and launches it.
 
 Signing uses a self-signed certificate, **SnapMark Local Signing**, in your login keychain
 (create it once with `Scripts/make-signing-cert.sh`). Every build is signed with the same certificate,
-so macOS keeps SnapMark's Screen Recording permission across rebuilds. Without the certificate,
+so macOS keeps Bear Shot's Screen Recording permission across rebuilds. Without the certificate,
 `build.sh` falls back to ad-hoc signing, and macOS then asks for the permission again after each rebuild.
 To remove the certificate later, delete "SnapMark Local Signing" in Keychain Access.
 
 `./build.sh --package` builds a universal app (Apple silicon + Intel) and zips it for a release,
-without installing it. The zip is written to `~/Library/Caches/SnapMark-build/dist/`.
+without installing it. The zip is written to `~/Library/Caches/BearShot-build/dist/`.
 
-Developer hooks: `SnapMark --render-test in.png out.png` renders every tool onto an image.
-`SnapMark --overlay-test in.png prefix` renders the capture screen's hover and drag states.
-`SnapMark --capture-test out.png` captures each display and prints its size and color space.
-`SnapMark --open image.png` opens a file in the editor.
+Developer hooks: `BearShot --render-test in.png out.png` renders every tool onto an image.
+`BearShot --overlay-test in.png prefix` renders the capture screen's hover and drag states.
+`BearShot --capture-test out.png` captures each display and prints its size and color space.
+`BearShot --open image.png` opens a file in the editor.

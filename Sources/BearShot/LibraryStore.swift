@@ -19,8 +19,8 @@ struct CaptureItem: Codable, Identifiable, Equatable {
 }
 
 /// Screenshot history.
-/// - Final images (what you'd paste/share) live in ~/Pictures/SnapMark.
-/// - Untouched originals plus edit data live in ~/Library/Application Support/SnapMark,
+/// - Final images (what you'd paste/share) live in ~/Pictures/Bear Shot.
+/// - Untouched originals plus edit data live in ~/Library/Application Support/Bear Shot,
 ///   so every edit can be changed later.
 @MainActor
 final class LibraryStore: ObservableObject {
@@ -34,16 +34,47 @@ final class LibraryStore: ObservableObject {
 
     private init() {
         let fm = FileManager.default
-        picturesDir = fm.urls(for: .picturesDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("SnapMark", isDirectory: true)
-        dataDir = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("SnapMark", isDirectory: true)
+        let pictures = fm.urls(for: .picturesDirectory, in: .userDomainMask)[0]
+        let support = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        picturesDir = pictures.appendingPathComponent("Bear Shot", isDirectory: true)
+        dataDir = support.appendingPathComponent("Bear Shot", isDirectory: true)
+        // The app used to be called SnapMark: carry its screenshots and history over once.
+        Self.migrate(from: pictures.appendingPathComponent("SnapMark", isDirectory: true), to: picturesDir)
+        Self.migrate(from: support.appendingPathComponent("SnapMark", isDirectory: true), to: dataDir)
         try? fm.createDirectory(at: picturesDir, withIntermediateDirectories: true)
         try? fm.createDirectory(at: dataDir.appendingPathComponent("Originals", isDirectory: true),
                                 withIntermediateDirectories: true)
         // Load right away: files opened at launch can arrive before applicationDidFinishLaunching,
         // and saving before loading would overwrite the history.
         load()
+    }
+
+    /// Moves an old folder to its new name. If both exist, moves over whatever the new one lacks.
+    private static func migrate(from old: URL, to new: URL) {
+        let fm = FileManager.default
+        guard fm.fileExists(atPath: old.path) else { return }
+        if !fm.fileExists(atPath: new.path) {
+            do {
+                try fm.moveItem(at: old, to: new)
+                return
+            } catch {
+                NSLog("Bear Shot: couldn't rename \(old.path): \(error)")
+            }
+        }
+        try? fm.createDirectory(at: new, withIntermediateDirectories: true)
+        for name in (try? fm.contentsOfDirectory(atPath: old.path)) ?? [] {
+            let src = old.appendingPathComponent(name), dst = new.appendingPathComponent(name)
+            if fm.fileExists(atPath: dst.path) {
+                // Merge folders such as Originals one level down.
+                var isDir: ObjCBool = false
+                if fm.fileExists(atPath: src.path, isDirectory: &isDir), isDir.boolValue { migrate(from: src, to: dst) }
+            } else {
+                try? fm.moveItem(at: src, to: dst)
+            }
+        }
+        if ((try? fm.contentsOfDirectory(atPath: old.path)) ?? ["?"]).filter({ $0 != ".DS_Store" }).isEmpty {
+            try? fm.removeItem(at: old)
+        }
     }
 
     func fileURL(for item: CaptureItem) -> URL { picturesDir.appendingPathComponent(item.fileName) }
@@ -70,14 +101,14 @@ final class LibraryStore: ObservableObject {
             let data = try JSONEncoder().encode(items)
             try data.write(to: indexURL, options: .atomic)
         } catch {
-            NSLog("SnapMark: failed to save library: \(error)")
+            NSLog("Bear Shot: failed to save library: \(error)")
         }
     }
 
     private func uniqueFileName(for date: Date) -> String {
         let f = DateFormatter()
         f.dateFormat = "yyyy-MM-dd 'at' HH.mm.ss"
-        let base = "SnapMark \(f.string(from: date))"
+        let base = "Bear Shot \(f.string(from: date))"
         var name = "\(base).png"
         var n = 2
         while FileManager.default.fileExists(atPath: picturesDir.appendingPathComponent(name).path) {
@@ -111,7 +142,7 @@ final class LibraryStore: ObservableObject {
             }
             try fm.copyItem(at: original, to: fileURL(for: item))
         } catch {
-            NSLog("SnapMark: failed to store capture: \(error)")
+            NSLog("Bear Shot: failed to store capture: \(error)")
             return nil
         }
         items.insert(item, at: 0)
@@ -125,7 +156,7 @@ final class LibraryStore: ObservableObject {
         do {
             try png.write(to: fileURL(for: items[idx]), options: .atomic)
         } catch {
-            NSLog("SnapMark: failed to write image: \(error)")
+            NSLog("Bear Shot: failed to write image: \(error)")
         }
         items[idx].doc = doc
         items[idx].version += 1

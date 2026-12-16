@@ -1,8 +1,9 @@
 #!/bin/bash
 # Creates a self-signed code-signing certificate, "SnapMark Local Signing", in the login keychain.
-# Signing every build with the same certificate means macOS keeps SnapMark's Screen Recording
+# Signing every build with the same certificate means macOS keeps Bear Shot's Screen Recording
 # permission across rebuilds. (Ad-hoc signatures change with every build.)
-# The certificate is used only on this Mac, to sign SnapMark. It is not trusted for anything else.
+# The certificate is used only on this Mac, to sign Bear Shot. (It keeps its
+# original SnapMark name: a new certificate would reset the Screen Recording permission.) It is not trusted for anything else.
 set -euo pipefail
 
 NAME="SnapMark Local Signing"

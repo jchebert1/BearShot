@@ -1,4 +1,5 @@
-// Generates SnapMark's app icon set: swift make-icon.swift <output.iconset>
+// Generates Bear Shot's app icon set: swift make-icon.swift <output.iconset>
+// Design ("bear in the frame"): a bear face inside white viewfinder corners on a blue-purple squircle.
 import AppKit
 
 let outDir = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
@@ -11,57 +12,66 @@ func render(_ px: Int) -> Data {
     NSGraphicsContext.saveGraphicsState()
     NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
     let s = CGFloat(px)
-
-    // Body
-    let body = NSRect(x: s * 0.098, y: s * 0.098, width: s * 0.804, height: s * 0.804)
-    let shape = NSBezierPath(roundedRect: body, xRadius: s * 0.18, yRadius: s * 0.18)
-    NSGradient(starting: NSColor(srgbRed: 0.30, green: 0.47, blue: 1.0, alpha: 1),
-               ending: NSColor(srgbRed: 0.52, green: 0.27, blue: 0.93, alpha: 1))!
-        .draw(in: shape, angle: -60)
-
-    // Viewfinder corners
-    NSColor.white.setStroke()
-    let r = body.insetBy(dx: s * 0.15, dy: s * 0.15)
-    let len = r.width * 0.26
-    let corners: [(CGPoint, CGFloat, CGFloat)] = [
-        (CGPoint(x: r.minX, y: r.maxY), 1, -1), (CGPoint(x: r.maxX, y: r.maxY), -1, -1),
-        (CGPoint(x: r.minX, y: r.minY), 1, 1), (CGPoint(x: r.maxX, y: r.minY), -1, 1),
-    ]
-    for (p, dx, dy) in corners {
-        let path = NSBezierPath()
-        path.lineWidth = s * 0.05
-        path.lineCapStyle = .round
-        path.lineJoinStyle = .round
-        path.move(to: CGPoint(x: p.x, y: p.y + dy * len))
-        path.line(to: p)
-        path.line(to: CGPoint(x: p.x + dx * len, y: p.y))
-        path.stroke()
+    let ctx = NSGraphicsContext.current!.cgContext
+    func rgb(_ hex: UInt32) -> CGColor {
+        CGColor(srgbRed: CGFloat(hex >> 16 & 0xFF) / 255, green: CGFloat(hex >> 8 & 0xFF) / 255,
+                blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
     }
 
-    // Arrow
-    let yellow = NSColor(srgbRed: 1.0, green: 0.82, blue: 0.2, alpha: 1)
-    yellow.setStroke()
-    yellow.setFill()
-    let a = CGPoint(x: r.minX + r.width * 0.22, y: r.minY + r.height * 0.22)
-    let b = CGPoint(x: r.maxX - r.width * 0.30, y: r.maxY - r.height * 0.30)
-    let shaft = NSBezierPath()
-    shaft.lineWidth = s * 0.06
-    shaft.lineCapStyle = .round
-    shaft.move(to: a)
-    shaft.line(to: b)
-    shaft.stroke()
-    let head = s * 0.17
-    let ang = atan2(b.y - a.y, b.x - a.x)
-    let tip = CGPoint(x: b.x + cos(ang) * head * 0.45, y: b.y + sin(ang) * head * 0.45)
-    let tri = NSBezierPath()
-    tri.move(to: tip)
-    tri.line(to: CGPoint(x: tip.x - cos(ang - 0.5) * head, y: tip.y - sin(ang - 0.5) * head))
-    tri.line(to: CGPoint(x: tip.x - cos(ang + 0.5) * head, y: tip.y - sin(ang + 0.5) * head))
-    tri.close()
-    tri.lineJoinStyle = .round
-    tri.lineWidth = s * 0.02
-    tri.fill()
-    tri.stroke()
+    // Draw in a 1024-unit, y-down design space mapped onto the standard macOS icon body.
+    let body = CGRect(x: s * 0.098, y: s * 0.098, width: s * 0.804, height: s * 0.804)
+    ctx.translateBy(x: body.minX, y: body.maxY)
+    ctx.scaleBy(x: body.width / 1024, y: -body.height / 1024)
+
+    // Squircle with a top-left to bottom-right gradient.
+    let squircle = CGPath(roundedRect: CGRect(x: 0, y: 0, width: 1024, height: 1024),
+                          cornerWidth: 230, cornerHeight: 230, transform: nil)
+    ctx.saveGState()
+    ctx.addPath(squircle)
+    ctx.clip()
+    let gradient = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB),
+                              colors: [rgb(0x3B82F6), rgb(0x8B5CF6)] as CFArray, locations: [0, 1])!
+    ctx.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 1024, y: 1024), options: [])
+    ctx.restoreGState()
+
+    // Viewfinder corners.
+    ctx.setStrokeColor(rgb(0xFFFFFF))
+    ctx.setLineWidth(56)
+    ctx.setLineCap(.round)
+    ctx.setLineJoin(.round)
+    for corner in [[(200, 340), (200, 200), (340, 200)], [(684, 200), (824, 200), (824, 340)],
+                   [(824, 684), (824, 824), (684, 824)], [(340, 824), (200, 824), (200, 684)]] {
+        ctx.move(to: CGPoint(x: corner[0].0, y: corner[0].1))
+        for p in corner.dropFirst() { ctx.addLine(to: CGPoint(x: p.0, y: p.1)) }
+    }
+    ctx.strokePath()
+
+    func circle(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat, _ color: UInt32) {
+        ctx.setFillColor(rgb(color))
+        ctx.fillEllipse(in: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2))
+    }
+    func ellipse(_ x: CGFloat, _ y: CGFloat, _ rx: CGFloat, _ ry: CGFloat, _ color: UInt32) {
+        ctx.setFillColor(rgb(color))
+        ctx.fillEllipse(in: CGRect(x: x - rx, y: y - ry, width: rx * 2, height: ry * 2))
+    }
+
+    // Bear: ears, head, muzzle, nose, mouth, eyes.
+    circle(400, 395, 62, 0xFFFFFF)
+    circle(624, 395, 62, 0xFFFFFF)
+    circle(400, 395, 28, 0xC4B5FD)
+    circle(624, 395, 28, 0xC4B5FD)
+    circle(512, 530, 168, 0xFFFFFF)
+    ellipse(512, 590, 80, 60, 0xEDE9FE)
+    ellipse(512, 566, 26, 18, 0x1E1B4B)
+    ctx.setStrokeColor(rgb(0x1E1B4B))
+    ctx.setLineWidth(10)
+    ctx.move(to: CGPoint(x: 512, y: 584))
+    ctx.addLine(to: CGPoint(x: 512, y: 612))
+    ctx.move(to: CGPoint(x: 490, y: 620))
+    ctx.addQuadCurve(to: CGPoint(x: 534, y: 620), control: CGPoint(x: 512, y: 636))
+    ctx.strokePath()
+    circle(455, 500, 15, 0x1E1B4B)
+    circle(569, 500, 15, 0x1E1B4B)
 
     NSGraphicsContext.restoreGraphicsState()
     return rep.representation(using: .png, properties: [:])!

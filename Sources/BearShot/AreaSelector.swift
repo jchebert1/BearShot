@@ -62,7 +62,7 @@ final class AreaSelector {
     var isActive: Bool { !windows.isEmpty }
 
     /// Only the guide lines and loupe mark the pointer while choosing. macOS honours a hide
-    /// request only from the active app, so wait for SnapMark to become active if it isn't yet.
+    /// request only from the active app, so wait for Bear Shot to become active if it isn't yet.
     private func hidePointer() {
         guard isActive else { return }
         if NSApp.isActive {

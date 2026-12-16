@@ -270,7 +270,7 @@ struct CanvasHost: NSViewRepresentable {
 
 @MainActor
 final class EditorWindowController: NSWindowController, NSWindowDelegate {
-    /// SnapMark keeps a single editor window: new captures and screenshots opened from
+    /// Bear Shot keeps a single editor window: new captures and screenshots opened from
     /// History load into it instead of opening another window.
     private static var shared: EditorWindowController?
 
@@ -341,7 +341,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
         let f = DateFormatter()
         f.dateStyle = .medium
         f.timeStyle = .short
-        window.title = "SnapMark Editor — \(f.string(from: item.date))"
+        window.title = "Bear Shot Editor — \(f.string(from: item.date))"
         window.contentView = NSHostingView(rootView: EditorView(model: model, canvas: canvas,
                                                                 onDone: { [weak self] in self?.close() }))
     }

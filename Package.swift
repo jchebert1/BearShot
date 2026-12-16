@@ -2,12 +2,12 @@
 import PackageDescription
 
 let package = Package(
-    name: "SnapMark",
+    name: "BearShot",
     platforms: [.macOS(.v14)],
     targets: [
         .executableTarget(
-            name: "SnapMark",
-            path: "Sources/SnapMark",
+            name: "BearShot",
+            path: "Sources/BearShot",
             linkerSettings: [
                 .linkedFramework("Carbon"),
                 .linkedFramework("ServiceManagement"),
