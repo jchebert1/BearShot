@@ -57,9 +57,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func setupStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         if let button = statusItem.button {
-            let image = NSImage(systemSymbolName: "camera.viewfinder", accessibilityDescription: "Bear Shot")
-            image?.isTemplate = true
-            button.image = image
+            button.image = MenuBarIcon.make()
             button.toolTip = "Bear Shot"
         }
         let menu = NSMenu()

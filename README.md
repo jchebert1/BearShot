@@ -13,7 +13,7 @@ A lightweight menu-bar screenshot app for macOS 14 or later (Apple silicon and I
 4. Press **⇧⌘A** to take a screenshot. macOS asks for **Screen Recording** permission: turn Bear Shot on,
    then click **Reopen Bear Shot** (macOS applies the permission after a restart of the app).
 
-Bear Shot lives in the menu bar (camera icon) and starts automatically at login. To remove it, quit it
+Bear Shot lives in the menu bar (bear icon) and starts automatically at login. To remove it, quit it
 from the menu bar and drag it from Applications to the Trash.
 
 
